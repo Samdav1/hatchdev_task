@@ -20,7 +20,7 @@ backend/            Express + Sequelize API (port 4000, internal)
 frontend/           Next.js App Router UI (port 3000, public)
   app/page.js       daily attendance
   app/employees/    employee management
-  next.config.mjs   proxies /api/* -> BACKEND_URL
+  app/api/[...path]/route.js  runtime proxy for /api/* -> BACKEND_URL
 docker-compose.yml  db + backend + frontend
 .env.example        DB / CORS / port settings to copy to .env
 ```
@@ -40,8 +40,8 @@ Copy `.env.example` to `.env` and adjust:
 | `DB_SSL` | `false` | enable SSL for managed DBs |
 | `DB_STORAGE` | `./data/attendance.sqlite` | file path when `DB_DIALECT=sqlite` |
 | `CORS_ORIGIN` | `*` | allowed origin(s), comma-separated, or `*` |
-| `BACKEND_URL` | `http://backend:4000` | backend URL used by Next.js proxy (Compose) |
-| `FRONTEND_PORT` | `3000` | public port on the host |
+| `BACKEND_URL` | `http://backend:4000` in Compose / `http://localhost:4000` locally | backend URL the frontend proxies `/api/*` to (runtime env) |
+| `FRONTEND_PORT` | `3000` | public port on the host (Compose) |
 
 Tables are created automatically on startup with `sequelize.sync()`.
 
@@ -71,7 +71,23 @@ Traffic flow (internal only):
 browser -> frontend:3000 -> backend:4000 -> db:5432
 ```
 
-The backend has no published ports; it is reachable only on the Compose network via `http://backend:4000` (the `BACKEND_URL` build arg / env).
+The backend has no published ports; it is reachable only on the Compose network via `http://backend:4000` (`BACKEND_URL`).
+
+Both Dockerfiles are built from the **repo root** as context (`dockerfile: backend/Dockerfile`, `dockerfile: frontend/Dockerfile`).
+
+## Deploy on Render
+
+Create two Docker **Web Services** from the same repo; leave the root/build-context directory as the repo root.
+
+**Backend**
+- Dockerfile Path: `backend/Dockerfile`
+- Environment: `DB_DIALECT=postgres`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL` (`true` for Render's external URL, usually `false` for the internal one), `CORS_ORIGIN` (set to your frontend URL, or `*`). `PORT` is provided by Render and picked up automatically.
+
+**Frontend**
+- Dockerfile Path: `frontend/Dockerfile`
+- Environment: `BACKEND_URL=https://<your-backend-service>.onrender.com`. This is read at runtime by the `/api/*` proxy route, so changing it does not require a rebuild. `PORT` is provided by Render.
+
+The frontend proxies `/api/*` server-side (`frontend/app/api/[...path]/route.js`), so the browser only ever talks to the frontend origin.
 
 ## Run locally (without Docker)
 

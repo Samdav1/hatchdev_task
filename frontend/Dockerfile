@@ -1,14 +1,12 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
-COPY package*.json ./
+COPY frontend/package*.json ./
 RUN npm ci
 
 FROM node:22-alpine AS builder
 WORKDIR /app
-ARG BACKEND_URL=http://backend:4000
-ENV BACKEND_URL=$BACKEND_URL
 COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+COPY frontend/ .
 RUN npm run build
 
 FROM node:22-alpine AS runner

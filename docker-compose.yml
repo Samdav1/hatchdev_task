@@ -15,7 +15,9 @@ services:
       retries: 10
 
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     environment:
       NODE_ENV: production
@@ -36,9 +38,8 @@ services:
 
   frontend:
     build:
-      context: ./frontend
-      args:
-        BACKEND_URL: http://backend:4000
+      context: .
+      dockerfile: frontend/Dockerfile
     restart: unless-stopped
     environment:
       BACKEND_URL: http://backend:4000
