@@ -1,10 +1,16 @@
 export const dynamic = "force-dynamic";
 
-const BACKEND_URL = (process.env.BACKEND_URL || "http://localhost:4000").replace(/\/+$/, "");
+function backendBaseUrl() {
+  return (process.env.BACKEND_URL || "http://localhost:4000")
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/api$/i, "");
+}
 
 async function proxy(request, { params }) {
   const { path = [] } = await params;
-  const target = `${BACKEND_URL}/api/${path.map(encodeURIComponent).join("/")}${new URL(request.url).search}`;
+  const search = new URL(request.url).search;
+  const target = `${backendBaseUrl()}/api/${path.map(encodeURIComponent).join("/")}${search}`;
 
   const headers = new Headers();
   for (const name of ["content-type", "accept"]) {

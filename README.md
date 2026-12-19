@@ -75,19 +75,31 @@ The backend has no published ports; it is reachable only on the Compose network 
 
 Both Dockerfiles are built from the **repo root** as context (`dockerfile: backend/Dockerfile`, `dockerfile: frontend/Dockerfile`).
 
-## Deploy on Render
+## Deploy: frontend on Vercel, backend on Render
 
-Create two Docker **Web Services** from the same repo; leave the root/build-context directory as the repo root.
+**Backend (Render — Docker Web Service)**
+- Leave the root/build-context directory as the repo root. Dockerfile Path: `backend/Dockerfile`.
+- Environment: `DB_DIALECT=postgres`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL` (`true` for Render's external URL, usually `false` for the internal one), `CORS_ORIGIN` (optional here since the browser never calls the backend directly; `*` or your Vercel URL works). `PORT` is provided by Render automatically.
+- Copy the public URL, e.g. `https://your-backend.onrender.com`.
 
-**Backend**
-- Dockerfile Path: `backend/Dockerfile`
-- Environment: `DB_DIALECT=postgres`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL` (`true` for Render's external URL, usually `false` for the internal one), `CORS_ORIGIN` (set to your frontend URL, or `*`). `PORT` is provided by Render and picked up automatically.
+**Frontend (Vercel — Next.js)**
+- Root directory: `frontend`, framework preset: Next.js.
+- Environment variable (Project → Settings → Environment Variables, Production + Preview):
 
-**Frontend**
-- Dockerfile Path: `frontend/Dockerfile`
-- Environment: `BACKEND_URL=https://<your-backend-service>.onrender.com`. This is read at runtime by the `/api/*` proxy route, so changing it does not require a rebuild. `PORT` is provided by Render.
+  | Name | Value |
+  | --- | --- |
+  | `BACKEND_URL` | `https://your-backend.onrender.com` |
 
-The frontend proxies `/api/*` server-side (`frontend/app/api/[...path]/route.js`), so the browser only ever talks to the frontend origin.
+- Redeploy after adding/changing the variable.
+- For local development create `frontend/.env.local` with `BACKEND_URL=http://localhost:4000` (see `frontend/.env.example`).
+
+`BACKEND_URL` is a **server-side** variable read at runtime by the `/api/*` proxy route (`frontend/app/api/[...path]/route.js`); it does not need a `NEXT_PUBLIC_` prefix and changing it in Vercel only requires a redeploy, not a code change. Trailing `/` or `/api` in the value is stripped automatically.
+
+```
+browser -> vercel-frontend  (same-origin /api/*)  ->  render-backend  ->  database
+```
+
+The browser only ever talks to the frontend origin, so the backend does not need to be publicly callable from the browser and CORS is not involved.
 
 ## Run locally (without Docker)
 
