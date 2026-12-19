@@ -1,7 +1,9 @@
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import { sequelize } from "./db.js";
 import { store } from "./store.js";
+import { authRouter, requireAuth } from "./auth.js";
 import "./models.js";
 
 const app = express();
@@ -17,8 +19,9 @@ const origin =
         .map((value) => value.trim())
         .filter(Boolean);
 
-app.use(cors({ origin }));
+app.use(cors({ origin, credentials: origin !== "*" }));
 app.use(express.json());
+app.use(cookieParser());
 
 // Wrap async handlers so rejected promises reach the error middleware.
 const route = (handler) => (req, res, next) =>
@@ -32,8 +35,11 @@ app.get(
   })
 );
 
+app.use("/api/auth", authRouter);
+
 app.get(
   "/api/employees",
+  requireAuth,
   route(async (_req, res) => {
     res.json(await store.listEmployees());
   })
@@ -41,6 +47,7 @@ app.get(
 
 app.post(
   "/api/employees",
+  requireAuth,
   route(async (req, res) => {
     const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
     if (!name) {
@@ -55,6 +62,7 @@ app.post(
 
 app.delete(
   "/api/employees/:id",
+  requireAuth,
   route(async (req, res) => {
     const removed = await store.removeEmployee(req.params.id);
     if (!removed) {
@@ -66,6 +74,7 @@ app.delete(
 
 app.get(
   "/api/attendance",
+  requireAuth,
   route(async (req, res) => {
     const date = req.query.date;
     if (!isDate(date)) {
@@ -77,6 +86,7 @@ app.get(
 
 app.put(
   "/api/attendance",
+  requireAuth,
   route(async (req, res) => {
     const { date, entries } = req.body ?? {};
     if (!isDate(date)) {

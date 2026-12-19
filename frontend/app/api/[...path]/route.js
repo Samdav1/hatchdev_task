@@ -13,7 +13,7 @@ async function proxy(request, { params }) {
   const target = `${backendBaseUrl()}/api/${path.map(encodeURIComponent).join("/")}${search}`;
 
   const headers = new Headers();
-  for (const name of ["content-type", "accept"]) {
+  for (const name of ["content-type", "accept", "cookie"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
@@ -22,6 +22,7 @@ async function proxy(request, { params }) {
     method: request.method,
     headers,
     cache: "no-store",
+    redirect: "manual",
   };
   if (!["GET", "HEAD"].includes(request.method)) {
     init.body = await request.text();
@@ -32,6 +33,9 @@ async function proxy(request, { params }) {
     const responseHeaders = new Headers();
     const contentType = upstream.headers.get("content-type");
     if (contentType) responseHeaders.set("content-type", contentType);
+    for (const cookie of upstream.headers.getSetCookie?.() ?? []) {
+      responseHeaders.append("set-cookie", cookie);
+    }
 
     if ([204, 205, 304].includes(upstream.status)) {
       return new Response(null, { status: upstream.status, headers: responseHeaders });

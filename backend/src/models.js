@@ -48,3 +48,57 @@ Employee.hasMany(AttendanceRecord, {
 AttendanceRecord.belongsTo(Employee, {
   foreignKey: { name: "employeeId", allowNull: false },
 });
+
+export const User = sequelize.define(
+  "User",
+  {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+    },
+    name: {
+      type: DataTypes.STRING(80),
+      allowNull: false,
+    },
+    email: {
+      type: DataTypes.STRING(160),
+      allowNull: false,
+      unique: true,
+    },
+    passwordHash: {
+      type: DataTypes.STRING,
+      allowNull: false,
+    },
+  },
+  { tableName: "users" }
+);
+
+export const Session = sequelize.define(
+  "Session",
+  {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+    },
+    token: {
+      type: DataTypes.STRING(64),
+      allowNull: false,
+      unique: true,
+    },
+    expiresAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+  },
+  { tableName: "sessions" }
+);
+
+User.hasMany(Session, {
+  foreignKey: { name: "userId", allowNull: false },
+  onDelete: "CASCADE",
+});
+Session.belongsTo(User, {
+  foreignKey: { name: "userId", allowNull: false },
+});
