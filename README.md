@@ -91,3 +91,4 @@ Quick local start without Postgres (uses SQLite):
 ```bash
 cd backend && DB_DIALECT=sqlite DB_STORAGE=./data/attendance.sqlite npm start
 ```
+# hatchdev_task
